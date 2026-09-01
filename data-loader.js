@@ -227,8 +227,12 @@ function formatPromo(promo) {
     if (!promo) return '';
     // Promo sempre em CAIXA ALTA (decisão do Ruan — fica melhor pra promoção).
     let p = promo.trim().replace(/[…]+$/, '').replace(/\.+$/, '').trim();
-    // Conserta truncamentos comuns do scraping (…) completando pra "ATÉ 23H"
-    if (/^ELAS\s+F$/i.test(p)) p = 'ELAS FREE ATÉ 23H';
+    // O scraping da listagem do PagTickets corta o texto em pontos variados
+    // ("ELAS", "ELAS FREE AT", "ELAS FR"...). Normaliza pras 2 promos padrão
+    // da casa reconstruindo o texto completo, independente de onde cortou.
+    if (/unissex/i.test(p)) return 'FREE UNISSEX ATÉ 23H';
+    if (/^ela/i.test(p) || /elas?\s*fr/i.test(p)) return 'ELAS FREE ATÉ 23H';
+    // fallback: conserta "ATÉ" solto no fim
     p = p.replace(/\bAT[ÉE]\s+AS$/i, 'ATÉ AS 23H').replace(/\bAT[ÉE]$/i, 'ATÉ 23H');
     return p.toUpperCase();
 }
