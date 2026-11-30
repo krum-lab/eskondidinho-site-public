@@ -70,7 +70,10 @@ function renderEventCards(eventsData) {
 
     const now = new Date();
 
-    eventsData.events.forEach((ev, i) => {
+    // Datas sem evento (reforma etc.) vêm em eventsData.avisos: card de aviso, sem ingresso
+    const avisos = (eventsData.avisos || []).map(a => Object.assign({}, a, { aviso: true }));
+    if (avisos.length) injectAvisoCss();
+    eventsData.events.concat(avisos).sort((a, b) => a.date.localeCompare(b.date)).forEach((ev, i) => {
         const [y, m, d] = ev.date.split('-').map(Number);
         const evDate = new Date(y, m - 1, d);
         const evEnd = new Date(y, m - 1, d + 1, 4, 0, 0); // Evento acaba 04h do dia seguinte
@@ -91,9 +94,27 @@ function renderEventCards(eventsData) {
         const pastClass = isPast ? ' past-event' : '';
 
         const card = document.createElement('div');
-        card.className = `event-card reveal${pastClass}`;
+        card.className = `event-card reveal${pastClass}${ev.aviso ? ' aviso-card' : ''}`;
         card.setAttribute('data-date', ev.date);
         const evMonthAbbr = numToAbbr[m] || monthAbbr;
+        if (ev.aviso) {
+            card.innerHTML = `
+            <div class="event-card-date">
+                <div class="event-card-day">
+                    <span class="day-number">${ev.day}</span>
+                    <span class="day-month">${evMonthAbbr}</span>
+                </div>
+                <span class="event-card-weekday">${ev.weekday_full}</span>
+            </div>
+            <h3 class="event-card-name">🔨 ${escapeHtml(ev.name)}</h3>
+            <ul class="event-card-bands">
+                ${bandsHtml}
+            </ul>
+            <span class="aviso-tag">Sem evento nesta data</span>
+        `;
+            grid.appendChild(card);
+            return;
+        }
         card.innerHTML = `
             <div class="event-card-date">
                 <div class="event-card-day">
@@ -121,6 +142,17 @@ function renderEventCards(eventsData) {
     applyDynamicBadges();
     // Trigger scroll reveal nos novos cards
     handleScrollReveal();
+}
+
+function injectAvisoCss() {
+    if (document.getElementById('avisoCss')) return;
+    const st = document.createElement('style');
+    st.id = 'avisoCss';
+    st.textContent = `.event-card.aviso-card{border-style:dashed;opacity:.85}
+.event-card.aviso-card .event-card-bands li{font-size:.9em;line-height:1.35;padding-left:0}
+.event-card.aviso-card .event-card-bands li::before{content:none;display:none}
+.aviso-tag{display:block;margin-top:auto;padding:12px;border-radius:10px;text-align:center;font-weight:700;font-size:.85rem;letter-spacing:.04em;text-transform:uppercase;border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.7)}`;
+    document.head.appendChild(st);
 }
 
 // ===== RENDER CHECKOUT CARDS (reservas.html) =====
@@ -240,7 +272,7 @@ function formatPromo(promo) {
 // ===== DYNAMIC BADGES (index.html event cards) =====
 function applyDynamicBadges() {
     const now = new Date();
-    const cards = document.querySelectorAll('.event-card[data-date]');
+    const cards = document.querySelectorAll('.event-card[data-date]:not(.aviso-card)');
     if (!cards.length) return;
 
     function getWeekStart(date) {
