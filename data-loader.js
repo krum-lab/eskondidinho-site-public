@@ -47,6 +47,12 @@ async function loadOccupiedData() {
 }
 
 // ===== RENDER EVENT CARDS (index.html) =====
+// Evento já acabou (termina 04h do dia seguinte): some do site
+function eventIsOver(dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    return new Date() > new Date(y, m - 1, d + 1, 4, 0, 0);
+}
+
 function renderEventCards(eventsData) {
     const grid = document.getElementById('eventsGrid');
     if (!grid || !eventsData || !eventsData.events) return;
@@ -73,7 +79,7 @@ function renderEventCards(eventsData) {
     // Datas sem evento (reforma etc.) vêm em eventsData.avisos: card de aviso, sem ingresso
     const avisos = (eventsData.avisos || []).map(a => Object.assign({}, a, { aviso: true }));
     if (avisos.length) injectAvisoCss();
-    eventsData.events.concat(avisos).sort((a, b) => a.date.localeCompare(b.date)).forEach((ev, i) => {
+    eventsData.events.concat(avisos).filter(ev => !eventIsOver(ev.date)).sort((a, b) => a.date.localeCompare(b.date)).forEach((ev, i) => {
         const [y, m, d] = ev.date.split('-').map(Number);
         const evDate = new Date(y, m - 1, d);
         const evEnd = new Date(y, m - 1, d + 1, 4, 0, 0); // Evento acaba 04h do dia seguinte
@@ -173,6 +179,7 @@ function renderCheckoutCards(eventsData) {
 
     eventsData.events.forEach(ev => {
         if (!ev.id_reserva) return; // Só mostra eventos com link de reserva
+        if (eventIsOver(ev.date)) return;
 
         const bandsDisplay = (ev.bands || [])
             .map(b => escapeHtml(cleanBandName(b)))
