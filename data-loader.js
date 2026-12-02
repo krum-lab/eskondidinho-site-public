@@ -92,6 +92,10 @@ function renderEventCards(eventsData) {
         // Promo formatada
         const promo = formatPromo(ev.promo || '');
         const promoHtml = promo ? `<span class="event-card-promo">🎉 ${escapeHtml(promo)}</span>` : '';
+        // Extras do events.json: fim diferente de 04h, aviso de horário, destaque (sorteio etc.)
+        const fimTxt = ev.end || '04h';
+        const notaHtml = ev.time_note ? ` <strong style="color:#facc15;">· ⚠️ ${escapeHtml(ev.time_note)}</strong>` : '';
+        const destaqueHtml = ev.destaque ? `<span class="event-card-promo">🎁 ${escapeHtml(String(ev.destaque).toUpperCase())}</span>` : '';
 
         // Verifica se é passado
         const isPast = now > evEnd;
@@ -134,9 +138,9 @@ function renderEventCards(eventsData) {
                 ${bandsHtml}
             </ul>
             <p class="event-card-time">
-                <i class="far fa-clock"></i> ${(ev.time || '22:00').replace(':00', 'h')} às 04h
+                <i class="far fa-clock"></i> ${(ev.time || '22:00').replace(':00', 'h')} às ${escapeHtml(fimTxt)}${notaHtml}
             </p>
-            ${promoHtml}
+            ${promoHtml}${destaqueHtml}
             <a href="${isPast ? '#' : escapeHtml(ev.link_ingresso)}"
                 target="_blank" class="event-card-btn" style="${btnStyle}">${btnText}</a>
         `;
